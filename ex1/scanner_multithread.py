@@ -37,6 +37,14 @@ def obter_subrede():
         sys.exit(1)
 
 
+def exibir_cabecalho(modo, rede, total_hosts):
+    lista_portas = ", ".join(f"{p} ({n})" for p, n in PORTAS.items())
+    print(f"\n=== PORT SCANNER ({modo}) ===")
+    print(f"Sub-rede alvo   : {rede} ({total_hosts} hosts)")
+    print(f"Portas testadas : {lista_portas}")
+    print("-" * 60)
+
+
 def host_ativo(ip):
     comando = ["ping", "-c", "1", "-W", "1", ip]
     resposta = subprocess.run(
@@ -66,9 +74,11 @@ def verificar_host(ip):
 def main():
     rede = obter_subrede()
     hosts = [str(ip) for ip in rede.hosts()]
+    qtd_threads = 50
+    exibir_cabecalho(f"MULTITHREAD - {qtd_threads} threads", rede, len(hosts))
 
     inicio = time.time()
-    with ThreadPoolExecutor(max_workers=50) as executor:
+    with ThreadPoolExecutor(max_workers=qtd_threads) as executor:
         resultados = executor.map(verificar_host, hosts)
         ativos = [r for r in resultados if r is not None]
     tempo_total = time.time() - inicio
@@ -76,6 +86,8 @@ def main():
     for ip, abertas in ativos:
         texto_portas = ", ".join(abertas) if abertas else "nenhuma"
         print(f"Host ativo: {ip} | Portas abertas: {texto_portas}")
+    if not ativos:
+        print("Nenhum host ativo encontrado.")
 
     print(f"Tempo total: {tempo_total:.2f} segundos")
 
